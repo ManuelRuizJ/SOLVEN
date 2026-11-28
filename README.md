@@ -76,8 +76,8 @@ Se definen en `backend/.env`, que nunca se sube al repositorio. La plantilla est
 | `JWT_EXPIRE_MINUTES` | Minutos de vigencia del token | `60` |
 | `CORS_ORIGINS` | Orígenes permitidos del frontend, separados por comas | `http://localhost:5173` |
 | `IA_MODO` | `mock` para respuestas simuladas o `gemini` para usar la API real | `mock` |
-| `GEMINI_API_KEY` | Clave de la API de Gemini (solo con `IA_MODO=gemini`) | |
-| `GEMINI_MODEL` | Modelo de Gemini a usar | |
+| `GEMINI_API_KEY` | Clave de la API de Gemini (solo con `IA_MODO=gemini`), se crea en https://aistudio.google.com | |
+| `GEMINI_MODEL` | Modelo de Gemini a usar | `gemini-3.5-flash-lite` |
 
 ## Cómo ejecutarlo en local
 

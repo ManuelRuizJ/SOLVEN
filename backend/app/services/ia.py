@@ -1,7 +1,17 @@
+import json
+import logging
 import re
 from datetime import date, timedelta
+from typing import Literal
 
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+
+from app.config import settings
 from app.models import Categoria
+
+logger = logging.getLogger(__name__)
 
 PALABRAS_DEBO = ("me prestó", "me presto", "le debo", "les debo", "debo")
 PALABRAS_ME_DEBEN = ("le presté", "le preste", "les presté", "les preste", "presté", "preste", "me debe", "me deben")
@@ -31,8 +41,81 @@ def contiene(texto: str, palabras: tuple[str, ...]) -> bool:
     return any(re.search(rf"\b{re.escape(palabra)}\b", texto) for palabra in palabras)
 
 
+class FraseGemini(BaseModel):
+    entendida: bool
+    tipo: Literal["ingreso", "gasto", "deuda"]
+    monto: float
+    descripcion: str
+    contraparte: str | None
+    direccion_deuda: Literal["me_deben", "debo"] | None
+    categoria: str | None
+    fecha: date
+
+
+class ConsejosGemini(BaseModel):
+    contenido: str
+    meta_ahorro: float | None
+
+
+def preguntar_a_gemini(prompt: str, esquema: type[BaseModel]) -> BaseModel:
+    cliente = genai.Client(api_key=settings.gemini_api_key)
+    respuesta = cliente.models.generate_content(
+        model=settings.gemini_model,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=esquema,
+            temperature=0.2,
+        ),
+    )
+    return esquema.model_validate_json(respuesta.text)
+
+
 def interpretar_frase(texto: str, categorias: list[Categoria]) -> dict:
+    if settings.ia_modo == "gemini":
+        try:
+            return interpretar_frase_gemini(texto, categorias)
+        except FraseNoEntendida:
+            raise
+        except Exception:
+            logger.exception("Falló Gemini al interpretar la frase; se usa el modo mock")
     return interpretar_frase_mock(texto, categorias)
+
+
+def interpretar_frase_gemini(texto: str, categorias: list[Categoria]) -> dict:
+    gastos = ", ".join(c.nombre for c in categorias if c.tipo == "gasto")
+    ingresos = ", ".join(c.nombre for c in categorias if c.tipo == "ingreso")
+    prompt = f"""Eres el asistente de una app de finanzas personales para estudiantes en México.
+Convierte la frase del usuario en un movimiento financiero.
+
+Reglas:
+- tipo: "ingreso" si recibió dinero, "gasto" si pagó o compró algo, "deuda" si prestó o le prestaron dinero.
+- monto: número positivo en pesos, sin signos.
+- descripcion: texto corto (máximo 60 caracteres) de qué fue el movimiento.
+- contraparte: nombre de la persona involucrada en una deuda; null si no hay o no es deuda.
+- direccion_deuda: "me_deben" si el usuario prestó, "debo" si le prestaron; null si no es deuda.
+- categoria: si es gasto, una de [{gastos}]; si es ingreso, una de [{ingresos}]; null si es deuda.
+- fecha: hoy es {date.today().isoformat()}; calcula la fecha si dice "ayer", "el lunes", etc. Si no dice, usa hoy.
+- entendida: false si la frase no describe un movimiento de dinero o no tiene monto.
+
+Frase: {json.dumps(texto, ensure_ascii=False)}"""
+
+    resultado = preguntar_a_gemini(prompt, FraseGemini)
+    if not resultado.entendida or resultado.monto <= 0:
+        raise FraseNoEntendida("No pude entender la frase como un movimiento de dinero")
+
+    es_deuda = resultado.tipo == "deuda"
+    por_nombre = {c.nombre: c.id for c in categorias if c.tipo == resultado.tipo}
+    return {
+        "tipo": resultado.tipo,
+        "monto": round(resultado.monto, 2),
+        "descripcion": resultado.descripcion[:255],
+        "contraparte": resultado.contraparte if es_deuda else None,
+        "direccion_deuda": (resultado.direccion_deuda or "me_deben") if es_deuda else None,
+        "categoria_id": None if es_deuda else por_nombre.get(resultado.categoria or ""),
+        "fecha": resultado.fecha,
+        "texto_original": texto,
+    }
 
 
 def interpretar_frase_mock(texto: str, categorias: list[Categoria]) -> dict:
@@ -93,7 +176,29 @@ def interpretar_frase_mock(texto: str, categorias: list[Categoria]) -> dict:
 
 
 def generar_consejos(metricas: dict) -> dict:
+    if settings.ia_modo == "gemini" and (metricas["ingresos"] or metricas["gastos"]):
+        try:
+            return generar_consejos_gemini(metricas)
+        except Exception:
+            logger.exception("Falló Gemini al generar consejos; se usa el modo mock")
     return generar_consejos_mock(metricas)
+
+
+def generar_consejos_gemini(metricas: dict) -> dict:
+    prompt = f"""Eres un asesor financiero para estudiantes universitarios en México.
+Con estas métricas del mes {metricas["mes"]} (montos en pesos), escribe consejos para el estudiante.
+
+Métricas: {json.dumps(metricas, ensure_ascii=False)}
+
+Reglas:
+- contenido: 3 a 5 oraciones en español, en segunda persona, concretas y basadas en los números.
+  Menciona su mayor categoría de gasto y, si hay, sus deudas pendientes ("debo") y lo que le deben ("me_deben").
+- meta_ahorro: monto realista en pesos para ahorrar el próximo mes, sin pasar del balance si es positivo;
+  null si no tiene ingresos."""
+
+    resultado = preguntar_a_gemini(prompt, ConsejosGemini)
+    meta = round(resultado.meta_ahorro, 2) if resultado.meta_ahorro and resultado.meta_ahorro > 0 else None
+    return {"contenido": resultado.contenido, "meta_ahorro": meta}
 
 
 def generar_consejos_mock(metricas: dict) -> dict:
