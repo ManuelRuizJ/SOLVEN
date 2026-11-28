@@ -6,13 +6,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
 from app.config import settings
-from app.database import SessionDep, crear_tablas
-from app.routers import auth
+from app.database import SessionDep, crear_categorias_sistema, crear_tablas
+from app.routers import auth, categories
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     crear_tablas()
+    crear_categorias_sistema()
     yield
 
 
@@ -46,5 +47,6 @@ def health(session: SessionDep):
 
 
 api.include_router(router=auth.router)
+api.include_router(router=categories.router)
 
 app.include_router(api)
