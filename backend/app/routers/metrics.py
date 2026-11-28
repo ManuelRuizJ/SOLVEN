@@ -1,15 +1,11 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 
 from app.database import SessionDep
-from app.dependencies import UsuarioActual
+from app.dependencies import Mes, UsuarioActual
 from app.schemas import Metricas
 from app.services.metricas import calcular_metricas
 
 router = APIRouter(prefix="/metrics", tags=["Métricas"])
-
-Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-11"])]
 
 
 @router.get("", response_model=Metricas)

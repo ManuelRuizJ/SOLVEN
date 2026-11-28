@@ -7,7 +7,7 @@ from sqlmodel import select
 
 from app.config import settings
 from app.database import SessionDep, crear_categorias_sistema, crear_tablas
-from app.routers import auth, categories, metrics
+from app.routers import auth, categories, insights, metrics
 
 
 @asynccontextmanager
@@ -49,5 +49,6 @@ def health(session: SessionDep):
 api.include_router(router=auth.router)
 api.include_router(router=categories.router)
 api.include_router(router=metrics.router)
+api.include_router(router=insights.router)
 
 app.include_router(api)

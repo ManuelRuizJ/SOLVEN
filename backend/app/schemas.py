@@ -46,3 +46,10 @@ class Metricas(BaseModel):
     balance: float
     gastos_por_categoria: list[GastoCategoria]
     deudas: DeudasPendientes
+
+
+class Insight(BaseModel):
+    mes: str
+    contenido: str
+    meta_ahorro: float | None
+    generado_en: datetime
