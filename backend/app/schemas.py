@@ -1,6 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, EmailStr, Field
+
+from decimal import Decimal
+from typing import Literal
 
 
 class UsuarioIn(BaseModel):
@@ -21,3 +24,16 @@ class UsuarioPublico(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+tipo_transaccion = Literal["ingreso", "gasto", "deuda"]
+
+class TransaccionIn(BaseModel):
+    tipo: tipo_transaccion
+    monto: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    descripcion: str = Field(min_length=1, max_length=255)
+    categoria_id: int | None = None
+    contraparte: str | None = None
+    direccion_deuda: Literal["me_deben", "debo"] | None = None
+    fecha: date = Field(default_factory=date.today)
+    
+    

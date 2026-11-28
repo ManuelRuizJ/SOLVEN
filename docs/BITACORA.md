@@ -43,8 +43,12 @@
 
 
 ##Sebas
+*Integración de enpoints:
+  Desarrollo del enpoint transactions
+
 
 ---
+
 ## 2. Declaración de IA
 
 ### Antonio
