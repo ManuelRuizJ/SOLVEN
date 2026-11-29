@@ -21,3 +21,35 @@ class UsuarioPublico(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class CategoriaPublica(BaseModel):
+    id: int
+    nombre: str
+    tipo: str
+
+
+class GastoCategoria(BaseModel):
+    categoria: str
+    total: float
+
+
+class DeudasPendientes(BaseModel):
+    me_deben: float
+    debo: float
+
+
+class Metricas(BaseModel):
+    mes: str
+    ingresos: float
+    gastos: float
+    balance: float
+    gastos_por_categoria: list[GastoCategoria]
+    deudas: DeudasPendientes
+
+
+class Insight(BaseModel):
+    mes: str
+    contenido: str
+    meta_ahorro: float | None
+    generado_en: datetime
