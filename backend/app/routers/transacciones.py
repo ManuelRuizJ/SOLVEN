@@ -43,23 +43,48 @@ def todas_transacciones(
     mes:str,
     user: UsuarioActual,
     session: SessionDep):
-    try: start = datetime.strptime(mes, "%Y-%m").date()
-    except ValueError:
+    
+    meses = {
+        "enero": 1,
+        "febrero": 2,
+        "marzo": 3,
+        "abril": 4,
+        "mayo": 5,
+        "junio": 6,
+        "julio": 7,
+        "agosto": 8,
+        "septiembre": 9,
+        "octubre": 10,
+        "noviembre": 11,
+        "diciembre": 12
+    }
+    mes = mes.strip().lower()
+    
+    if mes.isdigit():
+        numero_mes = int(mes)
+    
+    else:
+        numero_mes = meses.get(mes)
+    
+    if numero_mes is None or not (1 <= numero_mes <= 12):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Fecha invalida"
+            detail="Mes invalido"
         )
-        
-    if start.month == 12:
-        end = date(start.year + 1, 1, 1)
+    
+    year = datetime.now().year
+    start = date(year, numero_mes, 1)
+    
+    if numero_mes == 12:
+        end = date(year + 1, 1, 1)
     else:
-        end = date(start.year, start.month + 1, 1)
+        end = date(year, numero_mes + 1, 1)
         
     movimientos = select(Movimiento).where(
         Movimiento.usuario_id == user.id,
         Movimiento.fecha >= start,
         Movimiento.fecha < end
-    )
+    ) 
     
     movimientos = session.exec(movimientos).all()
     return movimientos
