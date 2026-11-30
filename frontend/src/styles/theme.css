@@ -767,3 +767,32 @@ body {
     border-width: 16px;
   }
 }
+.dashboard-metric-card {
+  min-width: 0;
+  padding: 18px;
+
+  background: rgba(20, 41, 55, 0.48);
+  border: 1px solid var(--solven-border);
+  border-radius: 18px;
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.dashboard-month-input {
+  min-height: 36px;
+  padding: 8px 12px;
+
+  background: rgba(20, 41, 55, 0.48);
+  border: 1px solid var(--solven-border);
+  border-radius: 10px;
+
+  color: var(--solven-text);
+  color-scheme: dark;
+  font-size: 12px;
+}
+
+.dashboard-month-input:focus-visible {
+  outline: 2px solid var(--solven-accent);
+  outline-offset: 2px;
+}
