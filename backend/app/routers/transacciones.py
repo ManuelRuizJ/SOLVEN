@@ -109,14 +109,14 @@ def pagado(
             detail="El movimiento no es una deuda"
         )
     
-    if movimiento.pagada:
+    if movimiento.saldada:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="La deuda ya esta pagada"
         )
     
-    movimiento.pagada = True
-    movimiento.fecha_pago = datetime.now(timezone.utc)
+    movimiento.saldada = True
+    movimiento.saldada_en = datetime.now(timezone.utc)
     
     session.add(movimiento)
     session.commit()
@@ -124,5 +124,5 @@ def pagado(
     
     return {"message": "Deuda marcada como pagada exitosamente", 
             "movimiento": movimiento, 
-            "pagada": movimiento.pagado, 
-            "fecha_pago": movimiento.fecha_pago}
+            "saldada": movimiento.saldada, 
+            "saldada_en": movimiento.saldada_en}
