@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from sqlmodel import select
 
 from app.database import SessionDep
@@ -88,3 +88,41 @@ def todas_transacciones(
     
     movimientos = session.exec(movimientos).all()
     return movimientos
+
+@ruta.patch("*/{movimiento_id}/pagado")
+def pagado(
+    movimiento_id: int,
+    user: UsuarioActual,
+    session: SessionDep
+):
+    movimiento = session.get(Movimiento, movimiento_id)
+    
+    if  movimiento is None or movimiento.usuario_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No existe el movimiento"
+        )
+
+    if movimiento.tipo != "deuda":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El movimiento no es una deuda"
+        )
+    
+    if movimiento.pagada:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La deuda ya esta pagada"
+        )
+    
+    movimiento.pagada = True
+    movimiento.fecha_pago = datetime.now(timezone.utc)
+    
+    session.add(movimiento)
+    session.commit()
+    session.refresh(movimiento)
+    
+    return {"message": "Deuda marcada como pagada exitosamente", 
+            "movimiento": movimiento, 
+            "pagada": movimiento.pagado, 
+            "fecha_pago": movimiento.fecha_pago}
