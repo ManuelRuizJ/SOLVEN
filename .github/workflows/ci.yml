@@ -17,15 +17,3 @@ jobs:
 
             - name: Constuir la imagen del frontend
               run: docker build -t solven-frontend ./frontend
-
-    deploy:
-        needs: build
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Desplegar la API
-              run: curl -fsS -X POST "${{secrets.RENDER_DEPLOY_HOOK_API}}"
-
-            - name: Desplegar el frontend de Render
-              run: curl -fsS -X POST "${{secrets.RENDER_DEPLOY_HOOK_FRONTEND}}"
-
