@@ -966,3 +966,52 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+.assistant-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 30px;
+  margin-bottom: 24px;
+}
+
+.assistant-user-message {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 14px 18px;
+  background: rgba(101, 203, 229, 0.10);
+  border: 1px solid rgba(101, 203, 229, 0.15);
+  border-radius: 18px 18px 4px 18px;
+  color: var(--solven-text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.assistant-response-card {
+  width: 100%;
+  padding: 24px;
+  background: rgba(20, 41, 55, 0.65);
+  border: 1px solid var(--solven-border);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  overflow-wrap: anywhere;
+}
+
+.assistant-suggestion:disabled,
+.assistant-send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .assistant-response-card {
+    padding: 18px;
+  }
+
+  .assistant-user-message {
+    max-width: 95%;
+  }
+}
