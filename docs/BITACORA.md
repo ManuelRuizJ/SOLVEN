@@ -24,12 +24,18 @@
 * Hice un entrono local con Docker, Postgre y FastAPI para probar los auth en el login
 * Implementación del sidebar, navegacion entre módulos y logout
 * Desarrollo de: cuentas, movimientos, categorías, presupuesto y análisis financiero (con Recharts para las gráficas de ingresos y gastos)
-*conexión del dashboard con el endpoint de métricas para mostrar ingresos, gastos y balance.
-*Conexión de analisis financiero con metricas y back
-*Formulario para registro de ingreoss, gastos y deusas, con selector de categorías que obtiene datos del back.
-*Creación del dockerfile y .dockignore para hacer el contenedor del front.
-*Configuración de un proxy en Nginx para comunicar front y fastAPI.
-*Más pruebas de autenticación y navegación, con comunicación con el back desde el contenedor.
+* conexión del dashboard con el endpoint de métricas para mostrar ingresos, gastos y balance.
+* Conexión de analisis financiero con metricas y back
+* Formulario para registro de ingreoss, gastos y deusas, con selector de categorías que obtiene datos del back.
+* Creación del dockerfile y .dockignore para hacer el contenedor del front.
+* Configuración de un proxy en Nginx para comunicar front y fastAPI.
+* Más pruebas de autenticación y navegación, con comunicación con el back desde el contenedor.
+* Conexiones de registro e hisotrial de movimientos con endpont del backend
+* filtros de movimientos
+* Formulario para revisar, modificar y confirmar movimientos del asistente antes de guardarlso.
+* Integración de los utlimos cambos de develop con Docker Compoñse
+* Validación de los ingreos, gastos y balance
+
 
 
 
@@ -48,7 +54,7 @@
 * Trabajo con git flow: ramas `feature/*` integradas a `develop` mediante pull requests (#1 a #4)
 
 
-##Sebas
+## Sebas
 *Integración de enpoints:
   Desarrollo del enpoint transactions
 
@@ -67,3 +73,4 @@
     *Me ayudó a resolver mis conexiones al configurar mi docker y el front con FastAPI. Más que nada funcionó para tener una mayor comprensión del funcionamiento de docker.
     *Lo usé de apoyó para contenerizar el front y para el funcionamiento de Nginx como proxy inverso.
     *Me ayudó para después de las pruebas revisando los datos en terminal y comprobar la comunicación con FastAPI desde el contendor
+    * Formulas para los indicadores financieros.
