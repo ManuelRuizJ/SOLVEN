@@ -1,16 +1,17 @@
 from fastapi import APIRouter, HTTPException, status
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from sqlmodel import select
 
 from app.database import SessionDep
-from app.dependencies import UsuarioActual
-from app.models import Movimiento
-from app.schemas import TransaccionIn
+from app.dependencies import Mes, UsuarioActual
+from app.models import Categoria, Movimiento
+from app.schemas import MovimientoPublico, TransaccionIn
+from app.services.metricas import rango_del_mes
 
 ruta = APIRouter(prefix="/transactions", tags=["Transacciones"])
 
-@ruta.post("/", status_code=status.HTTP_201_CREATED)
+@ruta.post("", response_model=MovimientoPublico, status_code=status.HTTP_201_CREATED)
 def nueva_transaccion(transaccion: TransaccionIn, usuario: UsuarioActual, session: SessionDep):
     if transaccion.tipo == "deuda" and transaccion.direccion_deuda is None:
         raise HTTPException(
@@ -23,6 +24,14 @@ def nueva_transaccion(transaccion: TransaccionIn, usuario: UsuarioActual, sessio
             status_code=400,
             detail="Solo es para deudas"
         )
+
+    if transaccion.categoria_id is not None:
+        categoria = session.get(Categoria, transaccion.categoria_id)
+        if categoria is None or categoria.usuario_id not in (None, usuario.id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La categoría no existe"
+            )
         
     nuevo_mov = Movimiento(
             usuario_id=usuario.id,
@@ -32,64 +41,32 @@ def nueva_transaccion(transaccion: TransaccionIn, usuario: UsuarioActual, sessio
             categoria_id=transaccion.categoria_id,
             direccion_deuda=transaccion.direccion_deuda,
             contraparte=transaccion.contraparte,
-            fecha=transaccion.fecha)
+            fecha=transaccion.fecha,
+            texto_original=transaccion.texto_original)
     session.add(nuevo_mov)
     session.commit()
+    session.refresh(nuevo_mov)
         
-    return {"message": "Transacción creada exitosamente", "transaction_id": nuevo_mov.id}
+    return nuevo_mov
 
-@ruta.get("/")
+@ruta.get("", response_model=list[MovimientoPublico])
 def todas_transacciones(
-    mes:str,
+    month: Mes,
     user: UsuarioActual,
     session: SessionDep):
     
-    meses = {
-        "enero": 1,
-        "febrero": 2,
-        "marzo": 3,
-        "abril": 4,
-        "mayo": 5,
-        "junio": 6,
-        "julio": 7,
-        "agosto": 8,
-        "septiembre": 9,
-        "octubre": 10,
-        "noviembre": 11,
-        "diciembre": 12
-    }
-    mes = mes.strip().lower()
-    
-    if mes.isdigit():
-        numero_mes = int(mes)
-    
-    else:
-        numero_mes = meses.get(mes)
-    
-    if numero_mes is None or not (1 <= numero_mes <= 12):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Mes invalido"
-        )
-    
-    year = datetime.now().year
-    start = date(year, numero_mes, 1)
-    
-    if numero_mes == 12:
-        end = date(year + 1, 1, 1)
-    else:
-        end = date(year, numero_mes + 1, 1)
+    start, end = rango_del_mes(month)
         
     movimientos = select(Movimiento).where(
         Movimiento.usuario_id == user.id,
         Movimiento.fecha >= start,
         Movimiento.fecha < end
-    ) 
+    ).order_by(Movimiento.fecha.desc(), Movimiento.id.desc())
     
     movimientos = session.exec(movimientos).all()
     return movimientos
 
-@ruta.patch("*/{movimiento_id}/pagado")
+@ruta.patch("/{movimiento_id}/settle", response_model=MovimientoPublico)
 def pagado(
     movimiento_id: int,
     user: UsuarioActual,
@@ -122,12 +99,9 @@ def pagado(
     session.commit()
     session.refresh(movimiento)
     
-    return {"message": "Deuda marcada como pagada exitosamente", 
-            "movimiento": movimiento, 
-            "saldada": movimiento.saldada, 
-            "saldada_en": movimiento.saldada_en}
+    return movimiento
     
-@ruta.delete("/{movimiento_id}")
+@ruta.delete("/{movimiento_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_movimiento(
     movimiento_id: int,
     user: UsuarioActual,
@@ -143,5 +117,3 @@ def eliminar_movimiento(
     
     session.delete(movimiento)
     session.commit()
-    
-    return {"message": "Movimiento eliminado"}

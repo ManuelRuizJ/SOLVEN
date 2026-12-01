@@ -32,9 +32,25 @@ class TransaccionIn(BaseModel):
     monto: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     descripcion: str = Field(min_length=1, max_length=255)
     categoria_id: int | None = None
-    contraparte: str | None = None
+    contraparte: str | None = Field(default=None, max_length=100)
     direccion_deuda: Literal["me_deben", "debo"] | None = None
     fecha: date = Field(default_factory=date.today)
+    texto_original: str | None = Field(default=None, max_length=500)
+
+
+class MovimientoPublico(BaseModel):
+    id: int
+    tipo: str
+    monto: float
+    descripcion: str | None
+    contraparte: str | None
+    direccion_deuda: str | None
+    categoria_id: int | None
+    fecha: date
+    texto_original: str | None
+    saldada: bool
+    saldada_en: datetime | None
+    creado_en: datetime
     
     
 
