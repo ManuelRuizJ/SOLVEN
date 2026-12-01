@@ -187,6 +187,14 @@ Después, en `/docs`, se presiona **Authorize** y se escribe el correo en `usern
 | POST | `/api/auth/register` | Registra un usuario (JSON: `nombre`, `correo`, `contrasena`) | No |
 | POST | `/api/auth/login` | Inicia sesión (formulario: `username` = correo, `password`) y devuelve el JWT | No |
 | GET | `/api/auth/me` | Devuelve el usuario del token | Sí |
+| POST | `/api/transactions/parse` | Interpreta una frase con IA y devuelve el movimiento propuesto, sin guardarlo (JSON: `texto`) | Sí |
+| POST | `/api/transactions` | Guarda el movimiento confirmado y lo devuelve | Sí |
+| GET | `/api/transactions?month=AAAA-MM` | Lista los movimientos del mes, del más reciente al más antiguo | Sí |
+| PATCH | `/api/transactions/{id}/settle` | Marca una deuda como saldada | Sí |
+| DELETE | `/api/transactions/{id}` | Elimina un movimiento | Sí |
+| GET | `/api/categories` | Categorías del sistema y del usuario | Sí |
+| GET | `/api/metrics?month=AAAA-MM` | Ingresos, gastos, balance, gastos por categoría y deudas pendientes | Sí |
+| GET | `/api/insights?month=AAAA-MM` | Consejos y meta de ahorro con IA (`&regenerar=true` para actualizar) | Sí |
 
 ## Estado del avance
 
