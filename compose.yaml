@@ -16,6 +16,29 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: ./backend
+    container_name: solven-api
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-solven}:${POSTGRES_PASSWORD:-solven}@db:5432/${POSTGRES_DB:-solven}
+    ports:
+      - 8001:8000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: solven-frontend
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - 3000:80
+    depends_on:
+      - api
+
+
 volumes:
   datos_pg:
     name: solven-db
