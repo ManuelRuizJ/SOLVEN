@@ -28,6 +28,16 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    container_name: solven-frontend
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - 3000:80
+    depends_on:
+      - api
+
 
 volumes:
   datos_pg:
