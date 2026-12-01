@@ -870,16 +870,6 @@ export default function Dashboard() {
                   role="alert"
                 >
 
-                  <div className="flex items-center gap-3">
-
-                    <Info size={20} className="text-red-300" />
-
-                    <h2 className="text-sm font-semibold">
-                      No pude procesar tu mensaje
-                    </h2>
-
-                  </div>
-
                   <p className="mt-3 text-sm text-red-300">
                     {assistantError}
                   </p>
