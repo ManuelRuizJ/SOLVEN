@@ -126,3 +126,22 @@ def pagado(
             "movimiento": movimiento, 
             "saldada": movimiento.saldada, 
             "saldada_en": movimiento.saldada_en}
+    
+@ruta.delete("/{movimiento_id}")
+def eliminar_movimiento(
+    movimiento_id: int,
+    user: UsuarioActual,
+    session: SessionDep
+):
+    movimiento = session.get(Movimiento, movimiento_id)
+    
+    if  movimiento is None or movimiento.usuario_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No existe el movimiento"
+        )
+    
+    session.delete(movimiento)
+    session.commit()
+    
+    return {"message": "Movimiento eliminado"}
