@@ -1,7 +1,8 @@
-import { useState, useRef } from "react"
-import {ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined,Sparkles,ArrowUp,Info,} from "lucide-react"
+import { useState, useRef, useEffect } from "react"
+import {ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined,Sparkles,ArrowUp,Wallet,Info} from "lucide-react"
 
 import useAuth from "../hooks/useAuth"
+import { getMetrics } from "../api/metrics"
 
 const suggestions = [
   {
@@ -30,14 +31,91 @@ const suggestions = [
   },
 ]
 
+const currencyFormatter = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+})
+function formatCurrency(value) {
+  return value == null ? "—" : currencyFormatter.format(value)
+}
+function getCurrentMonth() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+
+  return `${year}-${month}`
+}
+
 export default function Dashboard() {
   const { user } = useAuth()
 
   const [message, setMessage] = useState("")
+  const [metrics, setMetrics] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [month, setMonth] = useState(getCurrentMonth)
+
   const inputRef = useRef(null)
 
   const firstName =
     user?.nombre?.trim().split(/\s+/)[0] || "Usuario"
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadMetrics() {
+      setLoading(true)
+      setError("")
+      setMetrics(null)
+
+      try {
+        const data = await getMetrics(
+          month,
+          controller.signal
+        )
+
+        if (!controller.signal.aborted) {
+          setMetrics(data)
+        }
+
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err.message)
+        }
+
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadMetrics()
+
+    return () => controller.abort()
+
+  }, [month, user?.id])
+
+  const summary = [
+    {
+      title: "Ingresos",
+      value: metrics?.ingresos,
+      icon: ArrowDownLeft,
+      color: "#6ee7b7",
+    },
+    {
+      title: "Gastos",
+      value: metrics?.gastos,
+      icon: ArrowUpRight,
+      color: "#fda4af",
+    },
+    {
+      title: "Balance",
+      value: metrics?.balance,
+      icon: Wallet,
+      color: "#65cbe5",
+    },
+  ]
 
   function selectSuggestion(prompt) {
     setMessage(prompt)
@@ -62,12 +140,88 @@ export default function Dashboard() {
             </h1>
 
             <p className="mt-5 text-sm sm:text-lg text-[#91a8b9] leading-relaxed">
-              ¿Cómo van tus finanzas hoy finanzas hoy?
+              ¿Cómo van tus finanzas hoy?
             </p>
 
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-12">
+          <div className="mt-8">
+
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+
+              <h2 className="text-sm font-semibold">
+                Resumen financiero
+              </h2>
+
+              <input
+                type="month"
+                value={month}
+                onChange={(event) => {
+                  if (event.target.value) {
+                    setMonth(event.target.value)
+                  }
+                }}
+                className="dashboard-month-input"
+                aria-label="Seleccionar mes"
+              />
+
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 text-sm text-red-300"
+              >
+                No se pudieron cargar las métricas: {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+              {summary.map((item) => {
+                const Icon = item.icon
+
+                return (
+                  <article
+                    key={item.title}
+                    className="dashboard-metric-card"
+                  >
+
+                    <div className="flex items-center gap-2">
+
+                      <Icon
+                        size={19}
+                        style={{ color: item.color }}
+                      />
+
+                      <span className="text-xs text-[#91a8b9]">
+                        {item.title}
+                      </span>
+
+                    </div>
+
+                    <p
+                      className="mt-4 text-xl font-semibold"
+                      style={{ color: item.color }}
+                    >
+                      {loading
+                        ? "Cargando..."
+                        : formatCurrency(item.value)}
+                    </p>
+
+                    <p className="mt-2 text-xs text-[#91a8b9]">
+                      Mes seleccionado
+                    </p>
+
+                  </article>
+                )
+              })}
+
+            </div>
+
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
 
             {suggestions.map((item) => {
               const Icon = item.icon
@@ -81,27 +235,41 @@ export default function Dashboard() {
                 >
 
                   <div className="flex items-center gap-4">
+
                     <div className="assistant-suggestion-icon">
                       <Icon size={22} />
                     </div>
+
                     <div className="flex-1 min-w-0">
+
                       <h2 className="text-sm font-semibold">
                         {item.title}
                       </h2>
+
                       <p className="mt-1 text-xs text-[#91a8b9]">
                         {item.description}
                       </p>
+
                     </div>
+
                   </div>
+
                 </button>
               )
             })}
+
           </div>
+
         </div>
+
       </div>
+
       <div className="assistant-composer">
+
         <div className="w-full max-w-[760px] mx-auto">
+
           <div className="assistant-input-container">
+
             <input
               ref={inputRef}
               type="text"
@@ -111,6 +279,7 @@ export default function Dashboard() {
               aria-label="Mensaje para el asistente financiero"
               className="assistant-message-input"
             />
+
             <button
               type="button"
               className="assistant-send-button"
@@ -120,15 +289,23 @@ export default function Dashboard() {
             >
               <ArrowUp size={22} />
             </button>
+
           </div>
+
           <div className="flex items-center justify-center gap-2 mt-4 text-xs text-[#91a8b9]">
+
             <Info size={14} className="shrink-0" />
+
             <p>
               Asistente financiero en desarrollo :P.
             </p>
+
           </div>
+
         </div>
+
       </div>
+
     </section>
   )
 }

@@ -1,46 +1,177 @@
-import {TrendingUp,TrendingDown,PiggyBank,CalendarDays,ChevronDown,Percent,Wallet,ArrowLeftRight,} from "lucide-react"
-import {ResponsiveContainer,AreaChart,Area,CartesianGrid,XAxis,YAxis,PieChart,Pie} from "recharts"
+import { useState, useEffect } from "react"
+import {TrendingUp,TrendingDown,PiggyBank,Percent,Wallet,ArrowLeftRight,Sparkles,Target} from "lucide-react"
+import {ResponsiveContainer,BarChart,Bar,CartesianGrid,XAxis,YAxis,PieChart,Pie,Cell,Tooltip,Legend} from "recharts"
 
-const summary = [
-  {
-    title: "Ingresos",
-    icon: TrendingUp,
-    color: "#6ee7b7",
-  },
-  {
-    title: "Gastos",
-    icon: TrendingDown,
-    color: "#fda4af",
-  },
-  {
-    title: "Ahorro",
-    icon: PiggyBank,
-    color: "#65cbe5",
-  },
+import { getMetrics } from "../api/metrics"
+import { getInsights } from "../api/insights"
+
+const colors = [
+  "#65cbe5",
+  "#6ee7b7",
+  "#fda4af",
+  "#facc75",
+  "#a78bfa",
+  "#60a5fa",
+  "#fb923c",
+  "#94a3b8",
 ]
 
-const indicators = [
-  {
-    title: "Tasa de ahorro",
-    icon: Percent,
-    value: "—",
-  },
-  {
-    title: "Promedio de gasto",
-    icon: Wallet,
-    value: "—",
-  },
-  {
-    title: "Balance mensual",
-    icon: ArrowLeftRight,
-    value: "—",
-  },
-]
+const currencyFormatter = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+})
 
-const evolutionData = []
-const categoryData = []
+function formatCurrency(value) {
+  return value == null ? "—" : currencyFormatter.format(value)
+}
+
+function getCurrentMonth() {
+  const now = new Date()
+
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+
+  return `${year}-${month}`
+}
 
 export default function Analisis() {
+  const [month, setMonth] = useState(getCurrentMonth)
+
+  const [metrics, setMetrics] = useState(null)
+  const [insights, setInsights] = useState(null)
+
+  const [loadingMetrics, setLoadingMetrics] = useState(true)
+  const [loadingInsights, setLoadingInsights] = useState(true)
+
+  const [metricsError, setMetricsError] = useState("")
+  const [insightsError, setInsightsError] = useState("")
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadMetrics() {
+      setLoadingMetrics(true)
+      setMetricsError("")
+      setMetrics(null)
+
+      try {
+        const data = await getMetrics(month, controller.signal)
+
+        if (!controller.signal.aborted) {
+          setMetrics(data)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setMetricsError(error.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingMetrics(false)
+        }
+      }
+    }
+
+    async function loadInsights() {
+      setLoadingInsights(true)
+      setInsightsError("")
+      setInsights(null)
+
+      try {
+        const data = await getInsights(month, controller.signal)
+
+        if (!controller.signal.aborted) {
+          setInsights(data)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setInsightsError(error.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingInsights(false)
+        }
+      }
+    }
+
+    loadMetrics()
+    loadInsights()
+
+    return () => controller.abort()
+
+  }, [month])
+
+  const savingsRate =
+    metrics && metrics.ingresos > 0
+      ? (metrics.balance / metrics.ingresos) * 100
+      : null
+
+  const summary = [
+    {
+      title: "Ingresos",
+      icon: TrendingUp,
+      color: "#6ee7b7",
+      value: metrics?.ingresos,
+    },
+    {
+      title: "Gastos",
+      icon: TrendingDown,
+      color: "#fda4af",
+      value: metrics?.gastos,
+    },
+    {
+      title: "Balance",
+      icon: PiggyBank,
+      color: "#65cbe5",
+      value: metrics?.balance,
+    },
+  ]
+
+  const indicators = [
+    {
+      title: "Tasa de ahorro",
+      icon: Percent,
+      value: savingsRate == null
+        ? "—"
+        : `${savingsRate.toFixed(1)}%`,
+    },
+    {
+      title: "Me deben",
+      icon: Wallet,
+      value: formatCurrency(metrics?.deudas?.me_deben),
+      color: "#6ee7b7",
+    },
+    {
+      title: "Debo",
+      icon: ArrowLeftRight,
+      value: formatCurrency(metrics?.deudas?.debo),
+      color: "#fda4af",
+    },
+  ]
+
+  const comparisonData = metrics
+    ? [
+        {
+          name: "Ingresos",
+          total: metrics.ingresos,
+          color: "#6ee7b7",
+        },
+        {
+          name: "Gastos",
+          total: metrics.gastos,
+          color: "#fda4af",
+        },
+      ]
+    : []
+
+  const categoryData = metrics?.gastos_por_categoria ?? []
+
+  const tooltipStyle = {
+    backgroundColor: "#102330",
+    border: "1px solid #294653",
+    borderRadius: "12px",
+    color: "#eaf3fa",
+  }
+
   return (
     <section className="finance-page">
 
@@ -62,17 +193,28 @@ export default function Analisis() {
 
         </div>
 
-        <button
-          type="button"
-          className="finance-secondary-button"
-          disabled
-        >
-          <CalendarDays size={18} />
-          Este mes
-          <ChevronDown size={16} />
-        </button>
+        <input
+          type="month"
+          value={month}
+          onChange={(event) => {
+            if (event.target.value) {
+              setMonth(event.target.value)
+            }
+          }}
+          className="dashboard-month-input"
+          aria-label="Seleccionar mes"
+        />
 
       </div>
+
+      {metricsError && (
+        <div
+          role="alert"
+          className="finance-card mb-6 text-sm text-red-300"
+        >
+          No se pudieron cargar las métricas: {metricsError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
@@ -96,12 +238,17 @@ export default function Analisis() {
                 {item.title}
               </p>
 
-              <h2 className="mt-3 text-3xl font-semibold">
-                — <span className="text-sm text-[#91a8b9]">MXN</span>
+              <h2
+                className="mt-3 text-3xl font-semibold"
+                style={{ color: item.color }}
+              >
+                {loadingMetrics
+                  ? "Cargando..."
+                  : formatCurrency(item.value)}
               </h2>
 
               <p className="mt-3 text-xs text-[#91a8b9]">
-                Este mes
+                Mes seleccionado
               </p>
 
             </article>
@@ -113,20 +260,20 @@ export default function Analisis() {
       <article className="finance-card mb-6">
 
         <h2 className="text-xl font-semibold">
-          Evolución financiera
+          Ingresos y gastos
         </h2>
 
         <p className="mt-2 text-sm text-[#91a8b9]">
-           Ingresos vs Gastos
+          Comparación financiera del mes seleccionado.
         </p>
 
         <div className="analysis-chart mt-7">
 
-          {evolutionData.length > 0 ? (
+          {metrics ? (
 
             <ResponsiveContainer width="100%" height="100%">
 
-              <AreaChart data={evolutionData}>
+              <BarChart data={comparisonData}>
 
                 <CartesianGrid
                   stroke="#294653"
@@ -135,7 +282,7 @@ export default function Analisis() {
                 />
 
                 <XAxis
-                  dataKey="periodo"
+                  dataKey="name"
                   stroke="#91a8b9"
                   tickLine={false}
                   axisLine={false}
@@ -145,28 +292,33 @@ export default function Analisis() {
                   stroke="#91a8b9"
                   tickLine={false}
                   axisLine={false}
-                  width={60}
+                  width={65}
                 />
 
-                <Area
-                  type="monotone"
-                  dataKey="ingresos"
-                  stroke="#6ee7b7"
-                  fill="#6ee7b7"
-                  fillOpacity={0.1}
-                  strokeWidth={2}
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: "#eaf3fa" }}
+                  formatter={(value) => [
+                    formatCurrency(value),
+                    "Importe",
+                  ]}
+                  cursor={{ fill: "rgba(101,203,229,0.04)" }}
                 />
 
-                <Area
-                  type="monotone"
-                  dataKey="gastos"
-                  stroke="#fda4af"
-                  fill="#fda4af"
-                  fillOpacity={0.1}
-                  strokeWidth={2}
-                />
+                <Bar
+                  dataKey="total"
+                  radius={[8, 8, 0, 0]}
+                  maxBarSize={100}
+                >
+                  {comparisonData.map((item) => (
+                    <Cell
+                      key={item.name}
+                      fill={item.color}
+                    />
+                  ))}
+                </Bar>
 
-              </AreaChart>
+              </BarChart>
 
             </ResponsiveContainer>
 
@@ -184,42 +336,16 @@ export default function Analisis() {
                 />
 
                 <h3 className="text-sm font-medium">
-                  Datos no disponibles
+                  {loadingMetrics
+                    ? "Cargando métricas..."
+                    : "Datos no disponibles"}
                 </h3>
-
-                <p className="mt-2 text-xs text-[#91a8b9]">
-                  Pendiente de integración
-                </p>
 
               </div>
 
             </div>
 
           )}
-
-        </div>
-
-        <div className="flex items-center justify-center gap-6 mt-5">
-
-          <div className="flex items-center gap-2">
-
-            <span className="w-2.5 h-2.5 rounded-full bg-[#6ee7b7]" />
-
-            <span className="text-xs text-[#91a8b9]">
-              Ingresos
-            </span>
-
-          </div>
-
-          <div className="flex items-center gap-2">
-
-            <span className="w-2.5 h-2.5 rounded-full bg-[#fda4af]" />
-
-            <span className="text-xs text-[#91a8b9]">
-              Gastos
-            </span>
-
-          </div>
 
         </div>
 
@@ -247,13 +373,31 @@ export default function Analisis() {
 
                   <Pie
                     data={categoryData}
-                    dataKey="importe"
+                    dataKey="total"
                     nameKey="categoria"
-                    innerRadius="65%"
-                    outerRadius="90%"
-                    fill="#65cbe5"
+                    innerRadius="50%"
+                    outerRadius="75%"
                     paddingAngle={3}
                     stroke="none"
+                  >
+
+                    {categoryData.map((item, index) => (
+                      <Cell
+                        key={item.categoria}
+                        fill={colors[index % colors.length]}
+                      />
+                    ))}
+
+                  </Pie>
+
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    itemStyle={{ color: "#eaf3fa" }}
+                    formatter={(value) => formatCurrency(value)}
+                  />
+
+                  <Legend
+                    wrapperStyle={{ fontSize: "12px" }}
                   />
 
                 </PieChart>
@@ -267,11 +411,17 @@ export default function Analisis() {
                 <div className="text-center">
 
                   <p className="text-sm font-medium">
-                    Sin datos
+                    {loadingMetrics
+                      ? "Cargando..."
+                      : metrics
+                        ? "Sin gastos"
+                        : "Sin datos"}
                   </p>
 
                   <p className="mt-1 text-xs text-[#91a8b9]">
-                    disponibles
+                    {metrics
+                      ? "En este mes"
+                      : "Por el momento"}
                   </p>
 
                 </div>
@@ -285,12 +435,15 @@ export default function Analisis() {
         </article>
 
         <article className="finance-card">
+
           <h2 className="text-xl font-semibold">
             Indicadores financieros
           </h2>
+
           <p className="mt-2 text-sm text-[#91a8b9]">
-            Resumen de tu actividad financiera.
+            Tasa de ahorro y deudas pendientes.
           </p>
+
           <div className="mt-6">
 
             {indicators.map((item) => {
@@ -302,7 +455,10 @@ export default function Analisis() {
                   className="analysis-indicator"
                 >
 
-                  <div className="finance-icon shrink-0">
+                  <div
+                    className="finance-icon shrink-0"
+                    style={{ color: item.color }}
+                  >
                     <Icon size={19} />
                   </div>
 
@@ -310,8 +466,11 @@ export default function Analisis() {
                     {item.title}
                   </span>
 
-                  <span className="text-lg font-semibold">
-                    {item.value}
+                  <span
+                    className="text-lg font-semibold"
+                    style={{ color: item.color }}
+                  >
+                    {loadingMetrics ? "—" : item.value}
                   </span>
 
                 </div>
@@ -320,8 +479,94 @@ export default function Analisis() {
 
           </div>
 
+          <p className="mt-4 text-xs text-[#91a8b9]">
+            Las deudas pendientes incluyen todos los periodos.
+          </p>
+
         </article>
+
       </div>
+
+      <article className="finance-card mt-6">
+
+        <div className="flex items-center gap-4">
+
+          <div className="finance-icon shrink-0">
+            <Sparkles size={24} />
+          </div>
+
+          <div>
+
+            <h2 className="text-xl font-semibold">
+              Recomendaciones financieras
+            </h2>
+
+            <p className="mt-1 text-sm text-[#91a8b9]">
+              Consejos personalizados para mejorar tus finanzas.
+            </p>
+
+          </div>
+
+        </div>
+
+        {loadingInsights ? (
+
+          <p className="mt-6 text-sm text-[#91a8b9]">
+            Cargando recomendaciones...
+          </p>
+
+        ) : insightsError ? (
+
+          <p role="alert" className="mt-6 text-sm text-red-300">
+            No se pudieron cargar las recomendaciones: {insightsError}
+          </p>
+
+        ) : insights ? (
+
+          <>
+
+            <div className="mt-6 text-sm leading-relaxed whitespace-pre-wrap">
+              {insights.contenido}
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-white/10 flex items-center gap-4">
+
+              <div className="finance-icon shrink-0">
+                <Target size={22} />
+              </div>
+
+              <div className="flex-1">
+
+                <p className="text-xs text-[#91a8b9]">
+                  Meta de ahorro recomendada
+                </p>
+
+                <p className="mt-2 text-xl font-semibold text-[#6ee7b7]">
+                  {formatCurrency(insights.meta_ahorro)}
+                </p>
+
+              </div>
+
+            </div>
+
+            {insights.generado_en && (
+              <p className="mt-5 text-xs text-[#91a8b9]">
+                Generado el{" "}
+                {new Date(insights.generado_en).toLocaleDateString("es-MX")}
+              </p>
+            )}
+
+          </>
+
+        ) : (
+
+          <p className="mt-6 text-sm text-[#91a8b9]">
+            No hay recomendaciones disponibles.
+          </p>
+
+        )}
+
+      </article>
 
     </section>
   )

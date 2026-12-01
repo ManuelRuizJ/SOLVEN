@@ -11,7 +11,6 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Layers,
-  Target,
   ChartNoAxesCombined,
   PanelLeft,
   LogOut,
@@ -28,11 +27,6 @@ const navigation = [
     icon: LayoutDashboard,
   },
   {
-    name: "Cuentas",
-    path: "/cuentas",
-    icon: Wallet,
-  },
-  {
     name: "Movimientos",
     path: "/movimientos",
     icon: ArrowLeftRight,
@@ -41,11 +35,6 @@ const navigation = [
     name: "Categorías",
     path: "/categorias",
     icon: Layers,
-  },
-  {
-    name: "Presupuestos",
-    path: "/presupuestos",
-    icon: Target,
   },
   {
     name: "Análisis",
@@ -76,8 +65,8 @@ export default function Layout() {
 
   function handleLogout() {
     signOut()
-    navigate("/login', { replace: true }")
-  }
+    navigate("/login", { replace: true })
+}
 
   return (
     <div className="solven-background min-h-screen lg:h-dvh flex gap-3 p-3">
