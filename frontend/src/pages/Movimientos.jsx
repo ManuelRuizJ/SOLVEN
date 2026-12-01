@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react"
-import {ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Wallet,Plus,Search,ListFilter,X} from "lucide-react"
+import {ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Wallet,Plus,Search,ListFilter,X, Trash2, Check} from "lucide-react"
 import { getCategories } from "../api/categories"
 import { getMetrics } from "../api/metrics"
-import {getTransactions,createTransaction} from "../api/transactions"
+import {getTransactions,createTransaction,deleteTransaction,settleTransaction} from "../api/transactions"
+
+
 const summary = [
   {
     title: "Ingresos",
@@ -99,6 +101,13 @@ export default function Movimientos() {
   const [successMessage, setSuccessMessage] = useState("")
   const [refresh, setRefresh] = useState(0)
 
+  const [search, setSearch] = useState("")
+  const [filter, setFilter] = useState("todos")
+
+  const [confirmation, setConfirmation] = useState(null)
+  const [processing, setProcessing] = useState(false)
+  const [actionError, setActionError] = useState("")
+
   useEffect(() => {
     const controller = new AbortController()
 
@@ -168,6 +177,32 @@ export default function Movimientos() {
     (category) => category.tipo === form.tipo
   )
 
+  function getCategoryName(id) {
+    return categories.find(
+      (category) => category.id === id
+    )?.nombre || "Sin categoría"
+  }
+
+  const filteredTransactions = transactions.filter((movement) => {
+    const matchesType =
+      filter === "todos" || movement.tipo === filter
+
+    const text = [
+      movement.descripcion,
+      movement.contraparte,
+      getCategoryName(movement.categoria_id),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+
+    const matchesSearch = text.includes(
+      search.trim().toLowerCase()
+    )
+
+    return matchesType && matchesSearch
+  })
+
   function updateField(field, value) {
     setForm((current) => ({
       ...current,
@@ -198,12 +233,6 @@ export default function Movimientos() {
     setFormOpen(false)
     setForm(initialForm())
     setFormError("")
-  }
-
-  function getCategoryName(id) {
-    return categories.find(
-      (category) => category.id === id
-    )?.nombre || "Sin categoría"
   }
 
   async function handleSubmit(event) {
@@ -257,6 +286,8 @@ export default function Movimientos() {
       setMonth(created.fecha.slice(0, 7))
       setRefresh((current) => current + 1)
 
+      setSearch("")
+      setFilter("todos")
       setFormOpen(false)
       setForm(initialForm())
       setSuccessMessage("Movimiento registrado correctamente.")
@@ -264,6 +295,45 @@ export default function Movimientos() {
       setFormError(error.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  function requestConfirmation(action, movement) {
+    setActionError("")
+    setSuccessMessage("")
+    setConfirmation({ action, movement })
+  }
+
+  function closeConfirmation() {
+    if (processing) return
+
+    setConfirmation(null)
+    setActionError("")
+  }
+
+  async function handleConfirmation() {
+    if (!confirmation || processing) return
+
+    setProcessing(true)
+    setActionError("")
+
+    try {
+      if (confirmation.action === "delete") {
+        await deleteTransaction(confirmation.movement.id)
+
+        setSuccessMessage("Movimiento eliminado correctamente.")
+      } else {
+        await settleTransaction(confirmation.movement.id)
+
+        setSuccessMessage("Deuda saldada correctamente.")
+      }
+
+      setConfirmation(null)
+      setRefresh((current) => current + 1)
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setProcessing(false)
     }
   }
 
@@ -685,19 +755,30 @@ export default function Movimientos() {
             type="search"
             placeholder="Buscar movimiento..."
             aria-label="Buscar movimiento"
-            disabled
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
           />
 
         </div>
 
-        <button
-          type="button"
-          className="finance-secondary-button"
-          disabled
-        >
+        <div className="finance-search">
+
           <ListFilter size={18} />
-          Filtros
-        </button>
+
+          <select
+            aria-label="Filtrar movimientos por tipo"
+            className="bg-transparent outline-none text-sm"
+            style={{ colorScheme: "dark" }}
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          >
+            <option value="todos">Todos</option>
+            <option value="ingreso">Ingresos</option>
+            <option value="gasto">Gastos</option>
+            <option value="deuda">Deudas</option>
+          </select>
+
+        </div>
 
       </div>
 
@@ -715,6 +796,7 @@ export default function Movimientos() {
                 <th>Tipo</th>
                 <th>Fecha</th>
                 <th className="text-right">Importe</th>
+                <th className="text-right">Acciones</th>
               </tr>
 
             </thead>
@@ -724,7 +806,7 @@ export default function Movimientos() {
               {loadingTransactions ? (
 
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <p className="py-12 text-center text-[#91a8b9]">
                       Cargando movimientos...
                     </p>
@@ -734,7 +816,7 @@ export default function Movimientos() {
               ) : transactionsError ? (
 
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <div
                       role="alert"
                       className="py-12 text-center text-red-300"
@@ -758,7 +840,7 @@ export default function Movimientos() {
 
                 <tr>
 
-                  <td colSpan={5}>
+                  <td colSpan={6}>
 
                     <div className="flex flex-col items-center justify-center text-center py-14 px-6">
 
@@ -791,9 +873,34 @@ export default function Movimientos() {
 
                 </tr>
 
+              ) : filteredTransactions.length === 0 ? (
+
+                <tr>
+                  <td colSpan={6}>
+                    <div className="py-12 text-center">
+
+                      <p className="text-[#91a8b9]">
+                        No se encontraron movimientos.
+                      </p>
+
+                      <button
+                        type="button"
+                        className="finance-secondary-button mx-auto mt-4"
+                        onClick={() => {
+                          setSearch("")
+                          setFilter("todos")
+                        }}
+                      >
+                        Limpiar filtros
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+
               ) : (
 
-                transactions.map((movement) => {
+                filteredTransactions.map((movement) => {
                   const type = movementTypes.find(
                     (item) => item.value === movement.tipo
                   )
@@ -826,7 +933,13 @@ export default function Movimientos() {
                         </span>
 
                         {movement.tipo === "deuda" && (
-                          <p className="mt-1 text-xs text-[#91a8b9]">
+                          <p
+                            className={`mt-1 text-xs ${
+                              movement.saldada
+                                ? "text-emerald-300"
+                                : "text-[#91a8b9]"
+                            }`}
+                          >
                             {movement.saldada
                               ? "Saldada"
                               : movement.direccion_deuda === "debo"
@@ -852,6 +965,46 @@ export default function Movimientos() {
                         {formatMoney(movement.monto)}
                       </td>
 
+                      <td>
+
+                        <div className="flex items-center justify-end gap-2">
+
+                          {movement.tipo === "deuda" &&
+                            !movement.saldada && (
+
+                              <button
+                                type="button"
+                                className="movement-action-button movement-settle-button"
+                                onClick={() =>
+                                  requestConfirmation("settle", movement)
+                                }
+                                title="Saldar deuda"
+                                aria-label={`Saldar ${movement.descripcion}`}
+                                disabled={processing}
+                              >
+                                <Check size={16} />
+                                <span>Saldar</span>
+                              </button>
+
+                            )}
+
+                          <button
+                            type="button"
+                            className="movement-action-button movement-delete-button"
+                            onClick={() =>
+                              requestConfirmation("delete", movement)
+                            }
+                            title="Eliminar movimiento"
+                            aria-label={`Eliminar ${movement.descripcion}`}
+                            disabled={processing}
+                          >
+                            <Trash2 size={17} />
+                          </button>
+
+                        </div>
+
+                      </td>
+
                     </tr>
                   )
                 })
@@ -865,6 +1018,110 @@ export default function Movimientos() {
         </div>
 
       </div>
+
+      {!loadingTransactions && !transactionsError && (
+        <p className="mt-4 text-xs text-[#91a8b9]">
+          Mostrando {filteredTransactions.length} de{" "}
+          {transactions.length} movimientos
+        </p>
+      )}
+
+      {confirmation && (
+
+        <div className="movement-modal-overlay">
+
+          <div
+            className="movement-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            aria-describedby="confirmation-description"
+          >
+
+            <div
+              className={`movement-confirm-icon ${
+                confirmation.action === "delete"
+                  ? "movement-delete-button"
+                  : "movement-settle-button"
+              }`}
+            >
+              {confirmation.action === "delete"
+                ? <Trash2 size={26} />
+                : <Check size={26} />}
+            </div>
+
+            <h2
+              id="confirmation-title"
+              className="mt-5 text-xl font-semibold"
+            >
+              {confirmation.action === "delete"
+                ? "¿Eliminar movimiento?"
+                : "¿Saldar deuda?"}
+            </h2>
+
+            <p
+              id="confirmation-description"
+              className="mt-3 text-sm text-[#91a8b9] leading-relaxed"
+            >
+              {confirmation.action === "delete"
+                ? "Esta acción eliminará el movimiento de tu historial y no se puede deshacer."
+                : "La deuda se marcará como saldada y dejará de aparecer entre tus deudas pendientes."}
+            </p>
+
+            <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">
+
+              <p className="text-sm">
+                {confirmation.movement.descripcion}
+              </p>
+
+              <p className="mt-2 text-xl font-semibold">
+                {formatMoney(confirmation.movement.monto)}
+              </p>
+
+            </div>
+
+            {actionError && (
+              <p role="alert" className="mt-4 text-sm text-red-300">
+                {actionError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3 mt-6">
+
+              <button
+                type="button"
+                className="finance-secondary-button"
+                onClick={closeConfirmation}
+                disabled={processing}
+                autoFocus
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                className={
+                  confirmation.action === "delete"
+                    ? "movement-danger-button"
+                    : "finance-primary-button"
+                }
+                onClick={handleConfirmation}
+                disabled={processing}
+              >
+                {processing
+                  ? "Procesando..."
+                  : confirmation.action === "delete"
+                    ? "Eliminar movimiento"
+                    : "Confirmar deuda saldada"}
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
 
     </section>
   )
