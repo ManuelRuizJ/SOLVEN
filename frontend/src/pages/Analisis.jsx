@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import {TrendingUp,TrendingDown,PiggyBank,Percent,Wallet,ArrowLeftRight,Sparkles,Target} from "lucide-react"
+import {TrendingUp,TrendingDown,PiggyBank,Percent,Wallet,ArrowLeftRight,Sparkles,Target, RefreshCw} from "lucide-react"
 import {ResponsiveContainer,BarChart,Bar,CartesianGrid,XAxis,YAxis,PieChart,Pie,Cell,Tooltip,Legend} from "recharts"
 
 import { getMetrics } from "../api/metrics"
@@ -100,6 +100,22 @@ export default function Analisis() {
 
   }, [month])
 
+  async function refreshInsights() {
+  if (loadingInsights) return
+
+  setLoadingInsights(true)
+  setInsightsError("")
+
+  try {
+    const data = await getInsights(month, undefined, true)
+    setInsights(data)
+  } catch (error) {
+    setInsightsError(error.message)
+  } finally {
+    setLoadingInsights(false)
+  }
+}
+  
   const savingsRate =
     metrics && metrics.ingresos > 0
       ? (metrics.balance / metrics.ingresos) * 100
@@ -196,6 +212,7 @@ export default function Analisis() {
         <input
           type="month"
           value={month}
+          disabled={loadingInsights}
           onChange={(event) => {
             if (event.target.value) {
               setMonth(event.target.value)
@@ -489,6 +506,8 @@ export default function Analisis() {
 
       <article className="finance-card mt-6">
 
+        <div className="flex flex-wrap items-center justify-between gap-4">
+
         <div className="flex items-center gap-4">
 
           <div className="finance-icon shrink-0">
@@ -508,6 +527,23 @@ export default function Analisis() {
           </div>
 
         </div>
+
+        <button
+          type="button"
+          className="finance-secondary-button"
+          onClick={refreshInsights}
+          disabled={loadingInsights || loadingMetrics}
+        >
+          <RefreshCw
+            size={16}
+            className={loadingInsights ? "animate-spin" : ""}
+          />
+
+          {loadingInsights ? "Actualizando..." : "Actualizar"}
+
+        </button>
+
+      </div>
 
         {loadingInsights ? (
 
