@@ -193,12 +193,23 @@ Métricas: {json.dumps(metricas, ensure_ascii=False)}
 Reglas:
 - contenido: 3 a 5 oraciones en español, en segunda persona, concretas y basadas en los números.
   Menciona su mayor categoría de gasto y, si hay, sus deudas pendientes ("debo") y lo que le deben ("me_deben").
-- meta_ahorro: monto realista en pesos para ahorrar el próximo mes, sin pasar del balance si es positivo;
-  null si no tiene ingresos."""
+- meta_ahorro: monto realista en pesos para ahorrar el próximo mes. Si el balance es positivo, sin pasarlo.
+  Si el balance es negativo, propón una meta pequeña y alcanzable (entre 5% y 10% de los ingresos)
+  que se logre reduciendo su mayor categoría de gasto, y menciónala en el contenido.
+  Solo null si no tuvo ingresos."""
 
     resultado = preguntar_a_gemini(prompt, ConsejosGemini)
     meta = round(resultado.meta_ahorro, 2) if resultado.meta_ahorro and resultado.meta_ahorro > 0 else None
-    return {"contenido": resultado.contenido, "meta_ahorro": meta}
+    return {"contenido": resultado.contenido, "meta_ahorro": meta or meta_de_respaldo(metricas)}
+
+
+def meta_de_respaldo(metricas: dict) -> float | None:
+    ingresos = metricas["ingresos"]
+    if ingresos <= 0:
+        return None
+    balance = metricas["balance"]
+    base = balance * 0.75 if balance > 0 else ingresos * 0.05
+    return float(max(50, round(base / 50) * 50))
 
 
 def generar_consejos_mock(metricas: dict) -> dict:
@@ -238,6 +249,6 @@ def generar_consejos_mock(metricas: dict) -> dict:
     if deudas["me_deben"] > 0:
         consejos.append(f"Te deben ${deudas['me_deben']:,.2f}; recuerda cobrarlo.")
 
-    meta_ahorro = round(min(ingresos * 0.10, max(balance, 0)), 2) if ingresos > 0 else None
+    meta_ahorro = meta_de_respaldo(metricas)
 
     return {"contenido": " ".join(consejos), "meta_ahorro": meta_ahorro}
