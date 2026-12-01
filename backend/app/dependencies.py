@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordBearer
 
 from app.config import settings
@@ -30,3 +30,5 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], session: Ses
 
 
 UsuarioActual = Annotated[Usuario, Depends(get_current_user)]
+
+Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-11"])]
