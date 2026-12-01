@@ -68,3 +68,18 @@ class Insight(BaseModel):
     contenido: str
     meta_ahorro: float | None
     generado_en: datetime
+
+
+class FraseIn(BaseModel):
+    texto: str = Field(min_length=1, max_length=500)
+
+
+class MovimientoInterpretado(BaseModel):
+    tipo: str
+    monto: float
+    descripcion: str
+    contraparte: str | None
+    direccion_deuda: str | None
+    categoria_id: int | None
+    fecha: date
+    texto_original: str
