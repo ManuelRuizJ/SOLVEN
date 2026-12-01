@@ -24,6 +24,12 @@
 * Hice un entrono local con Docker, Postgre y FastAPI para probar los auth en el login
 * Implementación del sidebar, navegacion entre módulos y logout
 * Desarrollo de: cuentas, movimientos, categorías, presupuesto y análisis financiero (con Recharts para las gráficas de ingresos y gastos)
+*conexión del dashboard con el endpoint de métricas para mostrar ingresos, gastos y balance.
+*Conexión de analisis financiero con metricas y back
+*Formulario para registro de ingreoss, gastos y deusas, con selector de categorías que obtiene datos del back.
+*Creación del dockerfile y .dockignore para hacer el contenedor del front.
+*Configuración de un proxy en Nginx para comunicar front y fastAPI.
+*Más pruebas de autenticación y navegación, con comunicación con el back desde el contenedor.
 
 
 
@@ -59,3 +65,5 @@
     *Chat generó el estilo CSS para que la interfaz luciera estilo liquid glass.
     *Sugirió Recharts para visualizar de forma sencilla las finanzas.
     *Me ayudó a resolver mis conexiones al configurar mi docker y el front con FastAPI. Más que nada funcionó para tener una mayor comprensión del funcionamiento de docker.
+    *Lo usé de apoyó para contenerizar el front y para el funcionamiento de Nginx como proxy inverso.
+    *Me ayudó para después de las pruebas revisando los datos en terminal y comprobar la comunicación con FastAPI desde el contendor
