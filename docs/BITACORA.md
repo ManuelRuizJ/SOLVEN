@@ -55,14 +55,15 @@
 
 
 ## Sebas
-*Integración de endpoints:
-  Desarrollo del endpoint transactions
-  Desarrollo del endpoint Post para la generación de una nueva transacción (movimiento) de acuerdo a los que creamos en clase
-  Desarrollo del endpoint get para poder ver los movimientos que se realizaron en un mes en específico.
-  Modificación del endpoint para que aceptara que se escribiera el mes
-  generación del patch para cambiar el status de la deuda haciendo la excepción en caso de que no sea una deuda
-  Endpoint delete para eliminar una deuda
-  Generación de la base de datos
+*Integración de endpoints
+  * Desarrollo del endpoint transactions
+  * Desarrollo del endpoint Post para la generación de una nueva transacción (movimiento) de acuerdo a los que creamos en clase
+  * Desarrollo del endpoint get para poder ver los movimientos que se realizaron en un mes en específico.
+  * Modificación del endpoint para que aceptara que se escribiera el mes
+  * Generación del patch para cambiar el status de la deuda haciendo la excepción en caso de que no sea una deuda
+  * Endpoint delete para eliminar una deuda
+  * Revisión de funcionamiento de endpoints con el resto del proyecto
+  * Generación de la base de datos
 
 
 ---
@@ -85,5 +86,5 @@
 
 ###Sebas
 ** Herramientas: ** Claude y chat GPT 
-Para correccion de errores al momento de tratar de conectar los endpoints.
-Correccion del Patch y agregar las exepciones en las que no debe de funcionar o marcar un error.
+* Para correccion de errores al momento de tratar de conectar los endpoints.
+* Correccion del Patch y agregar las exepciones en las que no debe de funcionar o marcar un error.
