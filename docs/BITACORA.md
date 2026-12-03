@@ -46,24 +46,33 @@
 * Diagrama entidad-relación con las tablas usuarios, categorias, movimientos y recomendaciones (fuente `.drawio` y PNG)
 * `requirements.txt` y `.env.example` del backend, sin secretos
 * Base de FastAPI con configuración por variables de entorno (Pydantic Settings), CORS y endpoint `/api/health`
-* Base de datos PostgreSQL 18 en un contenedor de Docker
-* Conexión a la base con SQLModel (`crear_tablas()` y `SessionDep`, como en clase)
+* Conexión a la base con SQLModel
 * Modelos de datos en SQLModel según el diagrama ER, con relaciones y llaves foráneas
 * Autenticación: registro (`/api/auth/register`), inicio de sesión con JWT (`/api/auth/login`), contraseñas cifradas con bcrypt y ruta protegida `/api/auth/me`
-* README del proyecto: integrantes, tecnologías, instalación, variables de entorno, cómo correrlo en local, usuario de prueba y estado del avance
-* Trabajo con git flow: ramas `feature/*` integradas a `develop` mediante pull requests (#1 a #4)
+* Categorias del istema que se crean al arrancar y endpoint  `GET /api/categories`
+* Cálculo de metricas mensuales (ingresos gastos, balance, gastos por ategorias y deudaspendientes) y endpoint `GET /api/metrics`
+* Servicio de IA con Gemini para interpretar las frases y generar consejos, con modo mock omo respaldo si gemini falla
+* Enpoint `GET /api/insights` que guarda los consejos y metas de ahorro del mes en la tabla `recomendaciones`
+* Enpoint `POST /api/transactions/parse` que recibe un texto y lo interpreta con Gemini para generar movimientos de ingresos, gastos o deudas
+* Ajuste de los enpoints de transacciones al contrato del resumen ejecutivo
+* Resolucion de conflictos del pull request de Sebas y revision de los PR del equipo antes de integrarlos
+* Dockerfile de la API e integración de la base de datos, la API y el frontend con Docker Compose
+* Pipeline de CI con GitHub Actions que contruye las imagenes de docker en cada PR y push a `develop` y `main`
+* Se hizo un fix en `meta-ahorro` para que e recomiende na meta de ahorro aunque l mes sea negativo * Script `datos_demo.py` que carga 6 meses de datos de prueba (más de 100 movimientos) con el usuario `demo@mail.com`
+* README del proyecto: integrantes, tecnologías, instalación, variables de entorno, cómo correrlo en local y con Docker, endpoints y usuario de prueba
+
 
 
 ## Sebas
-*Integración de endpoints
-  * Desarrollo del endpoint transactions
-  * Desarrollo del endpoint Post para la generación de una nueva transacción (movimiento) de acuerdo a los que creamos en clase
-  * Desarrollo del endpoint get para poder ver los movimientos que se realizaron en un mes en específico.
-  * Modificación del endpoint para que aceptara que se escribiera el mes
-  * Generación del patch para cambiar el status de la deuda haciendo la excepción en caso de que no sea una deuda
-  * Endpoint delete para eliminar una deuda
-  * Revisión de funcionamiento de endpoints con el resto del proyecto
-  * Generación de la base de datos
+* Integración de endpoints
+* Desarrollo del endpoint transactions
+* Desarrollo del endpoint Post para la generación de una nueva transacción (movimiento) de acuerdo a los que creamos en clase
+* Desarrollo del endpoint get para poder ver los movimientos que se realizaron en un mes en específico.
+* Modificación del endpoint para que aceptara que se escribiera el mes
+* Generación del patch para cambiar el status de la deuda haciendo la excepción en caso de que no sea una deuda
+* Endpoint delete para eliminar una deuda
+* Revisión de funcionamiento de endpoints con el resto del proyecto
+* Generación de la base de datos
 
 
 ---
@@ -88,3 +97,15 @@
 ** Herramientas: ** Claude y chat GPT 
 * Para correccion de errores al momento de tratar de conectar los endpoints.
 * Correccion del Patch y agregar las exepciones en las que no debe de funcionar o marcar un error.
+
+### Jesus
+* **Herramientas utilizadas:** Claude
+* **Propósito del uso**
+    * Planear la estrucura del proyecto y las tecnologias
+    * Apoyo para escribir codigo de backend, especialmente en autenticacion JWT, insights, metricas y parse de transacciones
+    * Ayuda en armar el pipeline de CI
+    * Scripts de prueba y carga de datos demo
+    * Ayuda en redaccion de de documentacion
+    * Diagnosticar errores en render (proxy con ngix por https) y corregir meta de ahorro con balance negativo
+    * Ayuda con un primer borrador del diagrama ER
+    
