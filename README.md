@@ -23,19 +23,21 @@ En este sentido, SOLVEN busca demostrar la relevancia de la creación de  APIs p
 ## Tecnologías
 
 - **Backend:** Python 3.14, FastAPI, SQLModel, Pydantic Settings
-- **Base de datos:** PostgreSQL 18 con Docker Compose
+- **Base de datos:** PostgreSQL 18
 - **Seguridad:** JWT (PyJWT) y hash de contraseñas con bcrypt (pwdlib)
 - **Inteligencia artificial:** Google Gemini (`google-genai`), con un modo `mock` para desarrollo
-- **Frontend:** React + Vite (pendiente)
+- **Frontend:** React + Vite, Mantine y Recharts, servido con nginx
+- **Contenedores y despliegue:** Docker, Docker Compose, GitHub Actions (CI) y Render (CD)
 
 ## Estructura del repositorio
 
 ```
 solven/
-├── docs/          # Resumen ejecutivo, diagramas ER y de arquitectura, bitácora, reparto de tareas
-├── backend/       # API REST con FastAPI + SQLModel + PostgreSQL
-├── frontend/      # Interfaz con React (Vite)
-└── compose.yaml   # PostgreSQL en Docker
+├── .github/workflows/ci.yml   # CI: construye las imágenes de Docker en cada PR y push
+├── docs/                      # Resumen ejecutivo, diagramas ER y de arquitectura, pruebas y bitácora
+├── backend/                   # API REST con FastAPI + SQLModel + PostgreSQL (incluye su Dockerfile)
+├── frontend/                  # Interfaz con React (Vite) y nginx (incluye su Dockerfile)
+└── compose.yaml               # Base de datos, API y frontend en Docker
 ```
 
 ## Documentación
@@ -44,7 +46,7 @@ solven/
 - Diagrama entidad-relación: [imagen](docs/diagrama-er.png) · [fuente draw.io](docs/diagrama-er.drawio)
 - [Diagrama de arquitectura](docs/diagrama-arquitectura.jpg)
 - [Bitácora del equipo y declaración de uso de IA](docs/BITACORA.md)
-- [Reparto de tareas](docs/TAREAS.md)
+- [Verificación del sistema (pruebas)](docs/pruebas.md)
 
 ## Instalación
 
@@ -79,16 +81,36 @@ Se definen en `backend/.env`, que nunca se sube al repositorio. La plantilla est
 | `GEMINI_API_KEY` | Clave de la API de Gemini (solo con `IA_MODO=gemini`), se crea en https://aistudio.google.com | |
 | `GEMINI_MODEL` | Modelo de Gemini a usar | `gemini-3.5-flash-lite` |
 
-## Cómo ejecutarlo en local
+## Cómo ejecutarlo con Docker
+
+1. Crear el archivo de variables del backend y llenar `JWT_SECRET_KEY` (y `GEMINI_API_KEY` si se usa `IA_MODO=gemini`):
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+2. Levantar los tres servicios:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Abrir la aplicación:
+
+| Servicio | Dirección |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API (Swagger) | http://localhost:8001/docs |
+| PostgreSQL | `localhost:5432` |
+
+Dentro de Docker, nginx reenvía las peticiones `/api/` del frontend al servicio `api`, y la API se conecta a la base por el nombre del servicio `db`. Para apagar todo: `docker compose stop`.
+
+## Cómo ejecutarlo en local son docker
 
 Se usan tres terminales, una para cada parte. Todos los comandos parten de la carpeta `SOLVEN/`.
 
 ### 1. Base de datos (Docker)
 
-Con Docker Desktop abierto:
+Con Docker Desktop abierto, se levanta solo el servicio de la base:
 
 ```bash
-docker compose up -d
+docker compose up -d db
 ```
 
 Esto descarga PostgreSQL 18 la primera vez y deja corriendo el contenedor `solven-db` en el puerto `5432`, con usuario, contraseña y base `solven`. Los datos se guardan en el volumen `solven-db`, así que no se pierden al apagarlo.
@@ -204,11 +226,25 @@ Después, en `/docs`, se presiona **Authorize** y se escribe el correo en `usern
 - [x] Base de FastAPI conectada a PostgreSQL con SQLModel y endpoint `/api/health`
 - [x] Modelos de datos (usuarios, categorías, movimientos, recomendaciones)
 - [x] Registro e inicio de sesión con JWT
-- [ ] Registro de movimientos en lenguaje natural con Gemini
-- [ ] Métricas e insights mensuales
-- [ ] Frontend en React
-- [ ] Docker Compose y despliegue
+- [x] Registro de movimientos en lenguaje natural con Gemini, con modo mock de respaldo
+- [x] Movimientos: guardar, listar por mes, saldar deudas y eliminar
+- [x] Métricas e insights mensuales con meta de ahorro
+- [x] Frontend en React conectado a todos los endpoints
+- [x] Docker Compose con base de datos, API y frontend
+- [x] CI con GitHub Actions y despliegue en Render
+- [x] Script de datos de demo
 
 ## Despliegue
 
-Pendiente. El enlace se agregará cuando el proyecto esté desplegado.
+| Servicio | Enlace |
+|---|---|
+| **Aplicación** | **https://solven-frontend.onrender.com** |
+| API (Swagger) | https://solven.onrender.com/docs |
+| Estado de la API | https://solven.onrender.com/api/health |
+
+- Desplegado en Render con tres servicios: PostgreSQL, la API (Docker, `backend/`) y el frontend (Docker, `frontend/`).
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) construye las imágenes de la API y del frontend en cada pull request y push a `develop` y `main`.
+- **CD:** Render despliega automáticamente cada cambio que llega a `main`.
+- Los secretos (`JWT_SECRET_KEY`, `GEMINI_API_KEY`, `DATABASE_URL`) se configuran como variables de entorno en Render y nunca se suben al repositorio.
+- El plan gratuito de Render apaga los servicios tras un rato sin uso: la primera visita puede tardar alrededor de un minuto en responder.
+- Usuario de demostración: `demo@mail.com` / `demo1234`.
